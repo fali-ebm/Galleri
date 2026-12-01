@@ -46,7 +46,7 @@ all of these.
 | `p_ent_route` | 0.30 | **ASSUMPTION**: a local pathway choice, so there are no published data. |
 | `p_ent_pos` | 0.10 | **ASSUMPTION**: only case series exist (3 early oropharyngeal cancers found after a Galleri head and neck signal). |
 | `p_pet_pb`, `p_pet_incid` | 0.087, 0.159 | **ASSUMPTION**, anchored on PATHFINDER 2: PET/CT after a negative targeted workup found cancer in 7/63 (11.1%). Half of that yield is assumed to come from pancreatobiliary findings (70% malignant × EUS sensitivity 91%) and half from incidental findings (one-third malignant). |
-| `p_pb_malig`, `eus_tissue_sens` | 0.70, 0.91 | Replace `p_eus_pos`, `p_eus_neg` (Nov 2026). **ASSUMPTION**: 70% of PET pancreatobiliary findings malignant; EUS-guided tissue acquisition sensitivity 91% (newer-generation needles 91-94%) [24]. Whether a sample is taken is `p_eus_samp`. |
+| `p_pb_malig`, `eus_tissue_sens` | 0.50, 0.91 | Replace `p_eus_pos`, `p_eus_neg` (Nov 2026). **ASSUMPTION** (user decision, 1 Dec 2026): 50% of PET pancreatobiliary findings malignant; EUS-guided tissue acquisition sensitivity 91%. |
 | `p_miss` | 0.034 | PATHFINDER 2: 4 of about 117 positives with no cancer at diagnostic resolution had cancer diagnosed within 12 months. This matches the study's ratio of cancers found to missed among positives (173 vs 4). Scenario: 17.8% of NHS-Galleri round-1 false positives had cancer diagnosed over the next 2 rounds (includes new cancers). |
 | `p_incid_cancer` | 0.33 | Incidental FDG PET/CT findings are malignant about one-third of the time (thyroid 30.8%, meta-analysis of 5,151 nodules; breast 33.5%; prostate 21.3%). Scenario: 19.4% (nationwide Dutch thyroid cohort). |
 
@@ -95,8 +95,8 @@ Values below are as published.
 |---|---|---|
 | `c_galleri` | 949 | List price (not covered by Medicare). |
 | `c_egd` | 1,001 | CPT 43239, 2024: OPPS $864.59 + physician $136.48. |
-| `c_eus` | 2,007 | CPT 43237, 2024: OPPS $1,814.88 + physician $192.07. |
-| `c_eus_samp` | 150 | CPT 43238 adds $35.62 over 43237; pathology is assumed. **ASSUMPTION** |
+| `c_eus` | 2,134 | CPT 43237, Medicare 2026: hospital outpatient APC 5302 $1,960.47 + physician (facility) $173.79 [66]. |
+| `c_eus_samp` | 257 | Sampling increment, Medicare 2025: CPT 43238 vs 43237 physician fee +$35.58 (same hospital APC) + cytopathology of the aspirate CPT 88173 $166.26 + on-site adequacy CPT 88172 $54.67 [66, 67]. Applied only when a malignant lesion is sampled. |
 | `c_pet` | 1,459 | CPT 78815, OPPS, July 2025 (facility component only). |
 | `c_ent` | 127 | CPT 31575, non-facility, 2026 (excludes the office visit). |
 | `c_tx_first_early` | 45,063 | Initial-phase cost of cancer care (USD 2023). |
@@ -104,7 +104,7 @@ Values below are as published.
 | `c_eol` | 121,746 | Last-year-of-life cost. |
 | `c_tx_first_late` | 156,982 | First-year cost of stage IV stomach cancer. |
 | `c_fu_late` | 21,423 | 3 × the continuing-phase cost. **ASSUMPTION** |
-| `c_perf` | 30,000 (15,000-60,000) | **ASSUMPTION**. Managing an EGD perforation (admission, stent or surgical repair); mean stay after esophageal perforation is 32.9 days (Biancari 2013). No US cost estimate was found. |
+| `c_perf` | 33,313 (28,539-72,721) | National Inpatient Sample 2016-2022, esophageal perforation admissions (2,045 weighted): mean hospital cost endoscopic $32,612, surgical $62,437, conservative $24,503; weighted mean $28,602 (2019 price year assumed; inflated to 2025 with CPI-U medical care) [63]. Range: conservative to surgical. NIS 2000-2017: median stay 6 days, 15 days with a procedure (Bui 2023 [64]). |
 | `c_incid_fu` | 1,200 (500-3,000) | **ASSUMPTION**. Follow-up of an incidental (non-GI, non-pancreatobiliary) PET finding, benign or malignant: targeted imaging and/or biopsy (e.g. thyroid ultrasound + FNA, colonoscopy). Also counts as one diagnostic procedure (QALY loss `d_proc`). Benign ones are part of the false-positive burden. |
 | `galleri_cost_share` | 1 (scenario 0.077) | **ASSUMPTION**. Share of the Galleri price charged to upper GI screening. Base case: full price. Scenario: upper GI share of MCED-detected cancers, esophagus 42/937 = 4.5% in NHS-Galleri (Neal 2026) × 1.7 for stomach (assumed stomach:esophagus ratio 0.7). |
 | `c_tx_first_late` price year | 2019 | Reddy 2022 used SEER-Medicare 2012-2016 and does not state the price year in the abstract; 2019 is assumed. |
@@ -201,13 +201,14 @@ The revised decision tree is in the engine. Each undiagnosed person in the Galle
 | `f_invisible` | 0.26 (0.09–0.83) | Share of EGD misses (1 − `sens_egd`) not yet visible: root-cause categories A + C [48]; upper bound 5 of 6 [50] |
 | `t_visible` | 1 y (0.5–2) | Time for a hidden cancer to become visible; 17-month mean interval [47], ~1-year Galleri window [46]. **ASSUMPTION** |
 | `p_pet_ugi` | 0.5 | **DUMMY** placeholder: PET CT sensitivity for upper GI cancer when the EGD is skipped |
-| `p_eus_samp`, `eus_tissue_sens`, `p_pb_malig` | 0.5 (beta(2, 2)), 0.91, 0.70 | FNA/FNB as a coin toss (independent of malignancy); a malignant lesion sampled is positive with probability 0.91 [24]. Replace `p_eus_pos`, `p_eus_neg` |
+| `p_eus_samp`, `eus_tissue_sens`, `p_pb_malig` | 0.5 (beta(2, 2)), 0.91, 0.50 (0.3-0.7) | User decisions (1 Dec 2026): half of pancreatobiliary PET findings are malignant; FNA/FNB is taken only from a malignant lesion, a coin toss (benign findings are not sampled and go to tumor board); a sampled malignant lesion is positive with probability 0.91 [24]. **ASSUMPTION** |
 | `p_tb_lap`, `r_lap_after_eus`, `r_lap_after_lap` | 0.10, 0.5, 0.1 | Tumor board → laparoscopy, falling after each negative result. **ASSUMPTION** |
 | `p_reeus_after_eus`, `p_reeus_after_lap` | 0.15, 0.06 | Repeat EUS shares. **ASSUMPTION** |
 | `sojourn_eac`, `site_sojourn` | 4.9 (4.9–7.1), 0 | CISNET esophageal adenocarcinoma sojourn, men [43]. `site_sojourn` = 1 (scenario) sets each subgroup's sojourn to its SEER mix of esophageal adenocarcinoma and other upper GI cancer |
 | `kunz_sexspec` | 0 | Scenario switch: 1 = Kunzmann 2018 sex-specific split (59.7% / 3.5% flagged) instead of the pooled evidence profile [8] |
 | `p_egd_pos` | 0.50 | Validation target only |
-| `p_lap_cx`, `t_lap`, `c_lap`, `c_surv` | 0.02, 21 d, $5,000, $600 | **DUMMY** placeholders, to source |
+| `p_lap_cx`, `t_lap`, `c_surv` | 0.02, 21 d, $600 | **DUMMY** placeholders, to source |
+| `c_lap` | 6,492 (3,347-9,738) | CPT 49320 diagnostic laparoscopy, Medicare 2026: hospital outpatient APC 5361 $6,176 + physician $316.31 [65]. Range: ASC rate to 1.5x. |
 
 ## MISCAN-ESO natural history for esophageal adenocarcinoma (base case since late November 2026)
 
@@ -247,3 +248,5 @@ One natural history and one test model now drive both analyses: the **net burden
 | Capacity: `us_pop_50plus`, `us_upper_endo`, `us_eus` | 123.3 million aged 50+ (Census Vintage 2024) [60]; 7,459,419 upper endoscopies and 290,655 upper EUS in the US, 2019 (Peery 2022) [58]; 23.5 million GI endoscopies in 2022 (Peery 2025) [59]. National annual figures assume a stationary 50+ population screened since 50: US 50+ × lifetime events per life-year |
 
 References: [57] Jonas DE, et al. Med Decis Making 2008;28:56-65, doi:10.1177/0272989X07309643. [58] Peery AF, et al. Gastroenterology 2022;162:621-44, doi:10.1053/j.gastro.2021.10.017. [59] Peery AF, et al. Gastroenterology 2025;168:1000-24, doi:10.1053/j.gastro.2024.12.029. [60] US Census Bureau, Vintage 2024. [61] Sasieni P, et al. N Engl J Med 2026;395:1374-86, doi:10.1056/NEJMoa2505723. [62] GRAIL, FDA MCGP executive summary, 23 Sept 2026.
+
+References added 1 Dec 2026: [63] Clin Endosc 2025, NIS 2016-2022 esophageal perforation, doi:10.5946/ce.2025.411. [64] Bui J, et al. J Thorac Dis 2023;15:6579-88, doi:10.21037/jtd-23-1004. [65] CMS CY2026 OPPS (APC 5361) and MPFS, CPT 49320. [66] CMS CY2026 OPPS (APC 5302) and MPFS, CPT 43237/43238. [67] CAP Medicare fee schedule impact tables, 2025 (CPT 88172, 88173).

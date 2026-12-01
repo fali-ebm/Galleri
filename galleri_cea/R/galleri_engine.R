@@ -462,25 +462,30 @@ rest_tree <- function(p, pb, edges_only = FALSE) {
   ww <- function(from, pr, m, tag, flag) {                # watchful waiting: cancers present are missed for now
     edge(from, paste0("ww.", tag), pr); leaf(paste0("ww.", tag), 0, m, flag)
   }
-  eus <- function(from, pr, m, tag) {                     # EUS; FNA/FNB a coin toss
+  # EUS: the finding is malignant (m) or benign (1 - m). FNA/FNB is taken only from a
+  # malignant-appearing lesion (p_eus_samp, Dec 2026 user decision); a benign finding is not
+  # sampled. Returns the nodes that go on (to tumor board or watchful waiting) with the
+  # probability that a cancer is present at each.
+  eus <- function(from, pr, m, tag) {
     n <- paste0("eus.", tag); edge(from, n, pr)
-    edge(n, paste0("samp.", tag), ps); edge(n, paste0("nosamp.", tag), 1 - ps)
-    edge(paste0("samp.", tag), paste0("euspos.", tag), m * se); edge(paste0("samp.", tag), paste0("eusneg.", tag), 1 - m * se)
+    mal <- paste0("mal.", tag); ben <- paste0("ben.", tag)
+    edge(n, mal, m); edge(n, ben, 1 - m)
+    edge(mal, paste0("samp.", tag), ps); edge(mal, paste0("nosamp.", tag), 1 - ps)
+    edge(paste0("samp.", tag), paste0("euspos.", tag), se); edge(paste0("samp.", tag), paste0("eusneg.", tag), 1 - se)
     leaf(paste0("euspos.", tag), 1, 0, 2)
-    list(neg = paste0("eusneg.", tag), m_neg = m * (1 - se) / (1 - m * se), nos = paste0("nosamp.", tag), m_nos = m)
+    list(list(node = paste0("eusneg.", tag), m = 1, k = "n"), list(node = paste0("nosamp.", tag), m = 1, k = "s"),
+         list(node = ben, m = 0, k = "b"))
   }
   if (pb == 1) {                                          # first finding: EUS, then tumor board
-    r <- eus("pb", 1, M, "a")
-    for (z in list(list(r$neg, r$m_neg, "n"), list(r$nos, r$m_nos, "s"))) {
-      tb <- paste0("tb.", z[[3]]); edge(z[[1]], tb, 1)
-      lap(tb, p$p_tb_lap, z[[2]], z[[3]]); ww(tb, 1 - p$p_tb_lap, z[[2]], z[[3]], 2)
+    for (z in eus("pb", 1, M, "a")) {
+      tb <- paste0("tb.", z$k); edge(z$node, tb, 1)
+      lap(tb, p$p_tb_lap, z$m, z$k); ww(tb, 1 - p$p_tb_lap, z$m, z$k, 2)
     }
   } else {                                                # repeat finding: laparoscopy less likely
     pl <- p$p_tb_lap * if (pb == 2) p$r_lap_after_eus else p$r_lap_after_lap
     pe <- if (pb == 2) p$p_reeus_after_eus else p$p_reeus_after_lap
     lap("pb", pl, M, "r")
-    r <- eus("pb", pe, M, "r")
-    ww(r$neg, 1, r$m_neg, "rn", pb); ww(r$nos, 1, r$m_nos, "rs", pb)
+    for (z in eus("pb", pe, M, "r")) ww(z$node, 1, z$m, paste0("r", z$k), pb)
     ww("pb", 1 - pl - pe, M, "r0", pb)
   }
   if (isTRUE(edges_only)) return(do.call(rbind, E))

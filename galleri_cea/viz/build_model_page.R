@@ -146,11 +146,13 @@ tb <- function() N("Tumor board", "", "dec", kids = list(
   N("Diagnostic laparoscopy", "", "harm", el = pr(tl)), N("Watchful waiting", "surveillance imaging", "out", el = pr(1 - tl))))
 pl2 <- tl * P$r_lap_after_eus; pe2 <- P$p_reeus_after_eus
 pl3 <- tl * P$r_lap_after_lap; pe3 <- P$p_reeus_after_lap
-pb1 <- N("First finding: EUS", paste("malignant", pct(M, 0)), "root", kids = list(
-  N("FNA/FNB taken", "coin toss", "dec", el = pr(ps), kids = list(
-    N("Tissue +ve", "cancer found", "found", el = paste0(pr(M), "×", pr(est))),
-    N("Tissue −ve", "", "out", el = pr(1 - M * est), kids = list(tb())))),
-  N("No sample", "", "out", el = pr(1 - ps), kids = list(tb()))))
+pb1 <- N("First finding: EUS", "", "root", kids = list(
+  N("Malignant lesion", "", "dec", el = pr(M), kids = list(
+    N("FNA/FNB taken", "coin toss", "dec", el = pr(ps), kids = list(
+      N("Tissue +ve", "cancer found", "found", el = pr(est)),
+      N("Tissue −ve", "cancer missed", "out", el = pr(1 - est), kids = list(tb())))),
+    N("No sample", "cancer missed", "out", el = pr(1 - ps), kids = list(tb())))),
+  N("Benign", "not sampled", "out", el = pr(1 - M), kids = list(tb()))))
 rep_branch <- function(lbl, pl, pe, r) N(lbl, "", "dec", kids = list(
   N("Laparoscopy", sprintf("%s × %s", pr(tl), pr(r)), "harm", el = pr(pl)),
   N("Repeat EUS", "", "dec", el = pr(pe)),
