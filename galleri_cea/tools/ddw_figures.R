@@ -14,13 +14,15 @@ res <- fread("outputs/galleri/results_long.csv")
 v <- function(k, a = "Galleri") res[key == k & arm == a, value]
 ci <- function(k) res[key == k & arm == "Galleri", c(lower_95, upper_95)]
 bur <- fread("outputs/harmonized/burden.csv")[population == population[1]]
-b <- function(m) bur[trimws(measure) == m, value]
+b <- function(m) bur[trimws(measure) == m & section != "Capacity (US, per year)", value]
 ms <- fread("outputs/microsim/summary.csv")[comparison == "Galleri vs usual care"]
 psa_e <- fread("outputs/galleri/psa_effect.csv"); psa_c <- fread("outputs/galleri/psa_cost.csv")
 
 f0 <- function(x) formatC(x, format = "f", digits = 0, big.mark = ",")
 f1 <- function(x) formatC(x, format = "f", digits = 1, big.mark = ",")
 usd <- function(x) paste0("$", f0(x))
+bn <- function(x) paste0("$", formatC(x / 1e9, format = "f", digits = 2), " billion")
+mn <- function(x) paste0(ifelse(x < 0, "-", ""), "$", formatC(abs(x) / 1e6, format = "f", digits = 1), " million")
 musd <- function(x) paste0("$", formatC(x / 1e6, format = "f", digits = 1), " million")
 
 tab_theme <- ttheme_minimal(
@@ -70,11 +72,19 @@ t1 <- data.frame(
               "Net (undiscounted)",
               "  QALYs gained",
               "  DALYs averted",
+              "Health-care spending (undiscounted, 2025 US$)",
+              "  Total extra spending",
+              "    Galleri tests",
+              "    Workup, surveillance and complications",
+              "    Cancer care (net of care avoided)",
               "Per extra stage I-II diagnosis",
               "  People screened / false-positive workups / EGDs",
+              "  Extra spending, any upper GI / esophageal",
+              "  Extra spending per cancer death averted",
               "United States, steady state per year",
               "  Galleri tests / EGDs (share of US volume)",
-              "  Extra stage I-II upper GI diagnoses"),
+              "  Extra stage I-II upper GI diagnoses",
+              "  Extra health-care spending"),
   `Per 100,000 men` = c("",
               f0(b("- esophageal (primary focus)")),
               paste(f0(b("- adenocarcinoma")), "/", f0(b("- squamous cell"))),
@@ -94,14 +104,23 @@ t1 <- data.frame(
               f0(b("Net QALYs (undiscounted)")),
               f0(b("Net DALYs averted (undiscounted)")),
               "",
+              bn(b("Total extra health-care spending")),
+              bn(b("- Galleri tests")),
+              mn(b("- diagnostic workup, surveillance and complications")),
+              mn(b("- cancer care (net of care avoided)")),
+              "",
               paste(f0(b("People screened per extra stage I-II diagnosis")), "/",
                     f1(b("False-positive workups per extra stage I-II diagnosis")), "/",
                     f0(b("EGDs per extra stage I-II diagnosis"))),
+              paste(mn(b("Extra spending per extra stage I-II diagnosis")), "/",
+                    mn(b("Extra spending per extra stage I-II esophageal diagnosis"))),
+              mn(b("Extra spending per cancer death averted")),
               "",
               paste0(f0(bur[section == "Capacity (US, per year)" & measure == "Galleri tests", value] / 1e6), " million / ",
                      f0(bur[section == "Capacity (US, per year)" & measure == "EGDs", value]), " (",
-                     f1(100 * b("- share of current US upper endoscopy volume (7.46M)")), "%)"),
-              f0(bur[section == "Capacity (US, per year)" & measure == "Extra stage I-II upper GI diagnoses", value])),
+                     f1(100 * bur[trimws(measure) == "- share of current US upper endoscopy volume (7.46M)", value]), "%)"),
+              f0(bur[section == "Capacity (US, per year)" & measure == "Extra stage I-II upper GI diagnoses", value]),
+              paste0("$", f1(bur[section == "Capacity (US, per year)" & measure == "Extra health-care spending", value] / 1e9), " billion")),
   check.names = FALSE)
 save_table(t1, file.path(out, "abstract1_table.png"),
   "Table. Benefits, harms and burden of annual Galleri testing (ages 50-85) vs no screening",
