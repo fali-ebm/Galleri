@@ -1,6 +1,6 @@
 # Model structure figure for the DDW 2027 abstracts: (A) strategies and natural history,
 # (B) workup after a Galleri esophagus/stomach signal, with base-case probabilities read
-# from inputs/parameters.csv.   Rscript tools/ddw_model_figure.R  ->  outputs/ddw/model_figure.png
+# from inputs/parameters.csv are no longer printed (structure only, Dec 2026).   Rscript tools/ddw_model_figure.R  ->  outputs/ddw/model_figure.png
 Sys.setlocale("LC_CTYPE", "C.UTF-8")
 suppressPackageStartupMessages({ library(data.table); library(ggplot2); library(gridExtra); library(grid) })
 proj <- ceakit::load_project("."); p <- ceakit::param_list(proj$params)
@@ -43,7 +43,7 @@ A_N <- data.table(
   id = c("coh", "uc", "gal", "h", "p12", "p34", "c12", "c34", "s12", "s34", "dth"),
   x = c(1.0, 3.6, 3.6, 6.1, 8.6, 11.3, 8.6, 11.3, 8.6, 11.3, 9.95),
   y = c(2.0, 3.0, 1.0, 2.0, 2.0, 2.0, 3.6, 3.6, 0.4, 0.4, 5.0),
-  lab = c("100,000 US men\nage 50, lifetime", "No screening\n(usual care)", "Annual Galleri\nages 50-85",
+  lab = c("US men,\nfollowed for life", "No screening\n(usual care)", "Annual Galleri\ntesting",
           "No upper GI\ncancer", "Preclinical\nstage I-II", "Preclinical\nstage III-IV",
           "Clinical diagnosis\nstage I-II", "Clinical diagnosis\nstage III-IV",
           "Screen-detected\nstage I-II", "Screen-detected\nstage III-IV", "Cancer death (stage-specific survival)"),
@@ -53,12 +53,11 @@ A_E <- data.table(
   from = c("coh", "coh", "uc", "gal", "h", "p12", "p12", "p34", "p12", "p34", "c12", "c34"),
   to   = c("uc", "gal", "h", "h", "p12", "p34", "c12", "c34", "s12", "s34", "dth", "dth"),
   lab  = c("", "", "", "", "onset", "progression", "symptoms", "symptoms",
-           paste0("sens ", pc(sE)), paste0("sens ", pc(sL)), "", ""),
+           "Galleri test", "Galleri test", "", ""),
   dir  = c("h", "h", "h", "h", "h", "h", "v", "v", "v", "v", "v", "v"), nudge = 0)
 pA <- draw(A_N, A_E, "A. Strategies and natural history (every upper GI cancer)", c(0, 15.1), c(-0.15, 5.5)) +
   labs(caption = paste0("Two-stage preclinical natural history calibrated to SEER incidence and stage; esophageal adenocarcinoma follows CISNET MISCAN-ESO. ",
-                        "Other-cause death from every state.\nGalleri sensitivity shown per test for esophageal cancer; signal origin correct in ",
-                        pc(p$cso_acc), ". Screen-detected cancers keep their stage.")) +
+                        "Other-cause death from every state.\nGalleri sensitivity is stage-specific (lower at stage I-II); screen-detected cancers keep their stage.")) +
   theme(plot.caption = element_text(hjust = 0, size = 8.5, colour = MUTE, lineheight = 1.05, margin = margin(6, 0, 0, 0)),
         plot.caption.position = "plot")
 
@@ -68,8 +67,8 @@ B_N <- data.table(
           "mal", "ben", "samp", "nos", "sp", "sn", "tb", "lap", "ww"),
   x   = c(1.05, 2.8, 4.75, 4.75, 6.6, 6.6, 8.3, 8.3, 8.3, 8.3, 8.3, 10.1, 11.9, 11.9, 13.7, 13.7, 15.5, 15.5, 17.3, 19.1, 19.1),
   y   = c(5.2, 5.2, 7.2, 5.2, 7.0, 3.3, 8.0, 6.95, 5.1, 4.05, 2.1, 2.1, 3.1, 0.6, 3.75, 2.45, 4.55, 3.4, 1.6, 2.5, 0.9),
-  lab = c("Galleri +ve\nesophagus/stomach", "Upper\nendoscopy", "Cancer\nfound", "EGD -ve, or skipped\nin 2-yr hold",
-          "ENT exam", "PET-CT", "ENT +ve", "ENT -ve", sprintf("Incidental\n(%s cancer)", pc(p$p_incid_cancer)),
+  lab = c("Galleri +ve\nesophagus/stomach", "Upper\nendoscopy", "Cancer\nfound", "EGD -ve, or skipped\nafter recent -ve EGD",
+          "ENT exam", "PET-CT", "ENT +ve", "ENT -ve", "Incidental\nfinding",
           "PET -ve", "Pancreato-\nbiliary +ve", "EUS", "Malignant-\nappearing", "Benign-\nappearing", "FNA/FNB",
           "No sample", "Sample +ve", "Sample -ve", "Tumor board", "Laparoscopy", "Watchful\nwaiting"),
   kind = c("start", "step", "found", "step", "step", "step", "found", "none", "found", "none", "step", "step",
@@ -85,12 +84,13 @@ B_E <- data.table(
            pc(p$p_eus_samp), pc(1 - p$p_eus_samp), pc(p$eus_tissue_sens), pc(1 - p$eus_tissue_sens), "", "", "",
            pc(p$p_tb_lap), pc(1 - p$p_tb_lap)),
   dir = "h", nudge = 0)
+B_E[lab != "cancer\npresent", lab := ""]
 B_E[lab == "cancer\npresent", nudge := -0.25]
-pB <- draw(B_N, B_E, "B. Workup after a Galleri esophagus/stomach signal (base case, first finding)",
+pB <- draw(B_N, B_E, "B. Workup after a Galleri esophagus/stomach signal (first finding)",
            c(0, 19.9), c(0, 8.6), ts = 2.95) +
   annotate("text", x = 0.1, y = 0.9, hjust = 0, vjust = 0.5, size = 2.75, colour = MUTE, lineheight = 0.95,
            label = paste("Blue = cancer found; orange = followed without diagnosis.",
-                         sprintf("A negative workup misses a cancer present %s of the time.", pc(p$p_miss)),
+                         "A negative workup can miss a cancer that is present.",
                          "Repeat signals: Bayesian rule decides whether to repeat EGD;",
                          "repeat pancreatobiliary findings: fewer EUS and laparoscopies.", sep = "\n"))
 
