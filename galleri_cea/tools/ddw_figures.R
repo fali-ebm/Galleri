@@ -198,7 +198,7 @@ t2 <- data.frame(
               "", f0(v("stage12_gastric")), f0(v("ca_deaths")),
               "", usd(v("cost_total")), "", "", "", "", ""),
   Difference = c("",
-              sprintf("+%s (95%% UI %s to %s)", f0(v("stage12_gained_eso")), f0(ci("stage12_gained_eso")[1]), f0(ci("stage12_gained_eso")[2])),
+              sprintf("+%s (95%% UI %s-%s)", f0(v("stage12_gained_eso")), f0(ci("stage12_gained_eso")[1]), f0(ci("stage12_gained_eso")[2])),
               sprintf("-%s", f0(v("stage34_averted_eso"))),
               sprintf("+%s points", f1(100 * (v("stage12_share_eso") - v("stage12_share_eso", "Usual care")))),
               "", sprintf("+%s", f0(v("stage12_gastric") - v("stage12_gastric", "Usual care"))),
@@ -210,6 +210,7 @@ t2 <- data.frame(
               paste0("$", f0(ms$icer / 1e6), " million per QALY"),
               sprintf("%.0f%% / 0%%", 100 * mean(psa_e$Galleri > psa_e[["Usual care"]]))),
   check.names = FALSE)
+fwrite(t2, file.path(out, "abstract2_table.csv"))
 save_table(t2, file.path(out, "abstract2_table.png"),
   "Table. Annual Galleri testing (ages 50-85) vs no screening: stage shift and cost-effectiveness",
   paste("Lifetime, 100,000 US non-Hispanic White men aged 50. Stage I-II = endoscopically resectable or stage II. UI = uncertainty interval",
@@ -226,34 +227,34 @@ stg[, share := n / sum(n), by = arm]
 pa <- ggplot(stg, aes(arm, n, fill = stage)) +
   geom_col(width = 0.58, colour = "white", linewidth = 0.6) +
   geom_text(aes(label = sprintf("%s (%s%%)", f0(n), f0(100 * share))), position = position_stack(vjust = 0.5),
-            size = 3.3, colour = "white", fontface = "bold") +
+            size = 4.1, colour = "white", fontface = "bold") +
   scale_fill_manual(values = c(`Stage I-II` = BLUE, `Stage III-IV` = GREY), name = NULL,
                     breaks = c("Stage I-II", "Stage III-IV")) +
   scale_y_continuous(labels = comma, expand = expansion(mult = c(0, 0.04))) +
   labs(x = NULL, y = "Esophageal cancers per 100,000", title = "A. Stage at esophageal cancer diagnosis") +
-  theme_minimal(base_size = 10.5) +
+  theme_minimal(base_size = 13) +
   theme(legend.position = "top", legend.justification = "left", panel.grid.major.x = element_blank(),
-        panel.grid.minor = element_blank(), plot.title = element_text(face = "bold", colour = INK),
+        panel.grid.minor = element_blank(), plot.title = element_text(face = "bold", colour = INK, size = 14),
         plot.title.position = "plot")
 
 ce <- data.table(dq = psa_e$Galleri - psa_e[["Usual care"]], dc = psa_c$Galleri - psa_c[["Usual care"]])
 pb <- ggplot(ce, aes(dq * 1e5, dc / 1e3)) +
   geom_vline(xintercept = 0, colour = "#8C959F", linewidth = 0.4) +
-  geom_point(colour = VERM, alpha = 0.35, size = 1.1, stroke = 0) +
+  geom_point(colour = VERM, alpha = 0.35, size = 1.5, stroke = 0) +
   geom_abline(slope = 150000 / 1e5 / 1e3, intercept = 0, linetype = "22", colour = INK, linewidth = 0.5) +
-  annotate("text", x = max(ce$dq) * 1e5, y = 1.3, hjust = 1, size = 2.9, colour = INK,
+  annotate("text", x = max(ce$dq) * 1e5, y = 1.3, hjust = 1, size = 3.6, colour = INK,
            label = "$150,000/QALY threshold") +
-  annotate("point", x = dq_pp * 1e5, y = dc_pp / 1e3, shape = 23, size = 3, fill = "white", colour = INK) +
+  annotate("point", x = dq_pp * 1e5, y = dc_pp / 1e3, shape = 23, size = 4, fill = "white", colour = INK) +
   scale_y_continuous(labels = function(x) paste0("$", x, "k"), limits = c(0, NA)) +
   scale_x_continuous(labels = comma) +
   labs(x = "Incremental QALYs per 100,000 men", y = "Incremental cost per person",
        title = "B. Cost-effectiveness plane (1,000 simulations)",
        subtitle = sprintf("QALY gain in %.0f%% of simulations; none below $150,000/QALY",
                           100 * mean(ce$dq > 0))) +
-  theme_minimal(base_size = 10.5) +
-  theme(panel.grid.minor = element_blank(), plot.title = element_text(face = "bold", colour = INK),
-        plot.subtitle = element_text(size = 8.5, colour = "#57606A"), plot.title.position = "plot")
-png(file.path(out, "abstract2_figure.png"), width = 8.6, height = 3.9, units = "in", res = 300)
+  theme_minimal(base_size = 13) +
+  theme(panel.grid.minor = element_blank(), plot.title = element_text(face = "bold", colour = INK, size = 14),
+        plot.subtitle = element_text(size = 11, colour = "#57606A"), plot.title.position = "plot")
+png(file.path(out, "abstract2_figure.png"), width = 10, height = 4.8, units = "in", res = 300)
 grid.arrange(ggplotGrob(pa), ggplotGrob(pb), ncol = 2, widths = c(0.85, 1.15))
 dev.off()
 cat("Wrote", list.files(out, full.names = TRUE), sep = "\n")
