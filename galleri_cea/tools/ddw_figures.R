@@ -173,6 +173,9 @@ grid.arrange(ggplotGrob(pa1), ggplotGrob(pb1), ncol = 2, widths = c(1.05, 0.95))
 dev.off()
 
 # ---------------- Abstract 2: vs no screening ----------------
+tp <- fread(file.path(out, "threshold_price.csv"))   # from tools/ddw_threshold_price.R
+tp_text <- sprintf("None, even at $0 ($%s best scenario)",
+                   f0(tp[grepl("^Equal", analysis), threshold_price]))
 dq_pp <- v("inc_effect") / 1e5; dc_pp <- v("inc_cost")   # cohort QALYs are per 100,000; costs per person
 t2 <- data.frame(
   Outcome = c("Esophageal cancer stage (per 100,000)",
@@ -188,15 +191,16 @@ t2 <- data.frame(
               "  QALYs per 100,000, microsimulation (1,000,000 people)",
               "  Cost per extra stage I-II esophageal diagnosis",
               "  ICER, microsimulation",
-              "  Simulations with QALY gain / cost-effective at $150,000"),
+              "  Simulations with QALY gain / cost-effective at $150,000",
+              "  Test price for $150,000/QALY (list $949)"),
   `No screening` = c("", f0(v("stage12_eso", "Usual care")), f0(v("stage34_eso", "Usual care")),
               paste0(f1(100 * v("stage12_share_eso", "Usual care")), "%"),
               "", f0(v("stage12_gastric", "Usual care")), f0(v("ca_deaths", "Usual care")),
-              "", usd(v("cost_total", "Usual care")), "reference", "reference", "", "", ""),
+              "", usd(v("cost_total", "Usual care")), "reference", "reference", "", "", "", ""),
   `Annual Galleri` = c("", f0(v("stage12_eso")), f0(v("stage34_eso")),
               paste0(f1(100 * v("stage12_share_eso")), "%"),
               "", f0(v("stage12_gastric")), f0(v("ca_deaths")),
-              "", usd(v("cost_total")), "", "", "", "", ""),
+              "", usd(v("cost_total")), "", "", "", "", "", ""),
   Difference = c("",
               sprintf("+%s (95%% UI %s-%s)", f0(v("stage12_gained_eso")), f0(ci("stage12_gained_eso")[1]), f0(ci("stage12_gained_eso")[2])),
               sprintf("-%s", f0(v("stage34_averted_eso"))),
@@ -208,13 +212,14 @@ t2 <- data.frame(
               sprintf("%+.0f", ms$qaly * 1e5),
               musd(v("cost_per_stage12_gained_eso")),
               paste0("$", f0(ms$icer / 1e6), " million per QALY"),
-              sprintf("%.0f%% / 0%%", 100 * mean(psa_e$Galleri > psa_e[["Usual care"]]))),
+              sprintf("%.0f%% / 0%%", 100 * mean(psa_e$Galleri > psa_e[["Usual care"]])),
+              tp_text),
   check.names = FALSE)
 fwrite(t2, file.path(out, "abstract2_table.csv"))
 save_table(t2, file.path(out, "abstract2_table.png"),
   "Table. Annual Galleri testing (ages 50-85) vs no screening: stage shift and cost-effectiveness",
   paste("Lifetime, 100,000 US non-Hispanic White men aged 50. Stage I-II = endoscopically resectable or stage II. UI = uncertainty interval",
-        "\nfrom 1,000 probabilistic simulations. ICER = incremental cost-effectiveness ratio; QALY = quality-adjusted life-year."), width = 8.6)
+        "\nfrom 1,000 probabilistic simulations. ICER = incremental cost-effectiveness ratio; QALY = quality-adjusted life-year."), width = 9.4)
 
 stg <- rbind(
   data.table(arm = "No screening", stage = c("Stage I-II", "Stage III-IV"),
