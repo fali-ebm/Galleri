@@ -122,36 +122,55 @@ t1 <- data.frame(
               f0(bur[section == "Capacity (US, per year)" & measure == "Extra stage I-II upper GI diagnoses", value]),
               paste0("$", f1(bur[section == "Capacity (US, per year)" & measure == "Extra health-care spending", value] / 1e9), " billion")),
   check.names = FALSE)
+fwrite(t1, file.path(out, "abstract1_table.csv"))
 save_table(t1, file.path(out, "abstract1_table.png"),
   "Table. Benefits, harms and burden of annual Galleri testing (ages 50-85) vs no screening",
   paste("Lifetime, per 100,000 US non-Hispanic White men aged 50; undiscounted. Stage I-II = endoscopically resectable or stage II.",
         "\nCancer deaths averted include cancers at other sites found during workup. US: 123 million adults aged 50+."), width = 7.4)
 
 f1d <- data.table(
-  what = c("Extra stage I-II esophageal diagnoses", "Extra stage I-II gastric diagnoses", "Cancer deaths averted",
-           "False-positive workups", "Invasive procedures in people without cancer", "Overdiagnosed cancers"),
-  n = c(b("- esophageal (primary focus)"), b("- gastric (concomitant)"), v("ca_deaths_averted"),
+  what = c("Extra stage I-II esophageal", "Extra stage I-II gastric", "Stage III-IV esophageal averted",
+           "Cancer deaths averted",
+           "False-positive workups", "Invasive procedures, no cancer", "Overdiagnosed cancers"),
+  n = c(b("- esophageal (primary focus)"), b("- gastric (concomitant)"), b("- esophageal"), v("ca_deaths_averted"),
         b("False-positive workups (people without cancer; repeats counted)"),
         b("Invasive procedures in people without cancer"), b("Overdiagnosed cancers")),
-  side = rep(c("Benefit", "Harm"), each = 3))
+  side = c(rep("Benefits", 4), rep("Harms", 3)))
 f1d[, what := factor(what, levels = rev(what))]
-p1 <- ggplot(f1d, aes(n, what, fill = side)) +
-  geom_col(width = 0.62) +
-  geom_text(aes(label = f0(n)), hjust = -0.2, size = 3.6, colour = INK) +
-  scale_fill_manual(values = c(Benefit = BLUE, Harm = VERM), name = NULL) +
-  scale_x_continuous(expand = expansion(mult = c(0, 0.12)), labels = comma) +
-  labs(x = "Events per 100,000 men over a lifetime", y = NULL,
-       title = "Benefits and harms of annual Galleri testing vs no screening",
-       subtitle = sprintf("For each extra stage I-II diagnosis: %s people screened, %s false-positive workups, %s EGDs",
-                          f0(b("People screened per extra stage I-II diagnosis")),
-                          f1(b("False-positive workups per extra stage I-II diagnosis")),
-                          f0(b("EGDs per extra stage I-II diagnosis")))) +
-  theme_minimal(base_size = 11) +
-  theme(legend.position = "top", legend.justification = "left", panel.grid.major.y = element_blank(),
-        panel.grid.minor = element_blank(), plot.title = element_text(face = "bold", colour = INK),
-        plot.subtitle = element_text(size = 9, colour = "#57606A"), axis.text.y = element_text(colour = INK),
-        plot.title.position = "plot")
-ggsave(file.path(out, "abstract1_figure.png"), p1, width = 7.2, height = 3.6, dpi = 300, bg = "white")
+f1d[, side := factor(side, levels = c("Benefits", "Harms"))]
+th1 <- theme_minimal(base_size = 13) +
+  theme(panel.grid.major.y = element_blank(), panel.grid.minor = element_blank(),
+        plot.title = element_text(face = "bold", colour = INK, size = 14),
+        plot.subtitle = element_text(size = 11, colour = "#57606A"), axis.text.y = element_text(colour = INK, size = 11.5), axis.title.x = element_text(size = 11.5, colour = INK),
+        strip.text.y = element_text(angle = 0, face = "bold", colour = INK, hjust = 0), plot.title.position = "plot",
+        legend.position = "none", plot.margin = margin(8, 26, 8, 8))
+pa1 <- ggplot(f1d, aes(n, what, fill = side)) +
+  geom_col(width = 0.66) +
+  geom_text(aes(label = f0(n)), hjust = -0.25, size = 4.2, colour = INK) +
+  facet_grid(side ~ ., scales = "free_y", space = "free_y", switch = "y") +
+  scale_fill_manual(values = c(Benefits = BLUE, Harms = VERM)) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.2)), labels = comma) +
+  labs(x = "Per 100,000 men, lifetime", y = NULL, title = "A. Benefits and harms",
+       subtitle = sprintf("%s people screened per extra stage I-II diagnosis", f0(b("People screened per extra stage I-II diagnosis")))) +
+  th1 + theme(strip.placement = "outside", strip.text.y.left = element_text(angle = 90, face = "bold", colour = INK))
+f1c <- data.table(
+  what = c("Per life-year gained", "Per extra stage I-II\nupper GI diagnosis", "Per extra stage I-II\nesophageal diagnosis",
+           "Per cancer death averted"),
+  usd = c(b("Extra spending per life-year gained (undiscounted)"), b("Extra spending per extra stage I-II diagnosis"),
+          b("Extra spending per extra stage I-II esophageal diagnosis"), b("Extra spending per cancer death averted")))
+f1c[, what := factor(what, levels = rev(what))]
+test_share <- b("- Galleri tests") / b("Total extra health-care spending")
+pb1 <- ggplot(f1c, aes(usd / 1e6, what)) +
+  geom_col(width = 0.6, fill = "#4B5563") +
+  geom_text(aes(label = paste0("$", f1(usd / 1e6), "M")), hjust = -0.15, size = 4.2, colour = INK) +
+  scale_x_continuous(limits = c(0, 120), breaks = seq(0, 120, 30), expand = c(0, 0), labels = function(x) paste0("$", x, "M")) +
+  coord_cartesian(clip = "off") +
+  labs(x = "Extra spending, 2025 US$", y = NULL, title = "B. Spending per outcome gained",
+       subtitle = sprintf("Undiscounted; %.0f%% of spending is the test itself", 100 * test_share)) +
+  th1
+png(file.path(out, "abstract1_figure.png"), width = 10, height = 4.6, units = "in", res = 300)
+grid.arrange(ggplotGrob(pa1), ggplotGrob(pb1), ncol = 2, widths = c(1.05, 0.95))
+dev.off()
 
 # ---------------- Abstract 2: vs no screening ----------------
 dq_pp <- v("inc_effect") / 1e5; dc_pp <- v("inc_cost")   # cohort QALYs are per 100,000; costs per person
